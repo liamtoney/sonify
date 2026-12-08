@@ -80,6 +80,7 @@ def sonify(
     db_lim='smart',
     log=False,
     utc_offset=None,
+    wf_lim=None,
 ):
     r"""
     Produce an animated spectrogram with a soundtrack derived from sped-up
@@ -114,6 +115,13 @@ def sonify(
         log (bool): If `True`, use log scaling for :math:`y`-axis of spectrogram
         utc_offset (int or float): If not `None`, convert UTC time to local time
             using this offset [hours] before plotting
+        wf_lim (int or float): If not `None`, (1) soft-clip the audio at
+            :math:`\pm`\ `wf_lim` to reduce its dynamic range, and (2) set the
+            waveform plot's :math:`y`-axis limits to :math:`\pm`\ `wf_lim`.
+            Given in the units of the waveform plot's :math:`y`-axis, ignoring
+            any displayed scaling factor (e.g., :math:`\times 10^{-3}`). Values
+            much smaller than the waveform's peak amplitude can cause audible
+            distortion!
 
     .. _Nyquist frequency: https://en.wikipedia.org/wiki/Nyquist_frequency
     """
@@ -121,6 +129,9 @@ def sonify(
     # Capture args and format as string to store in movie metadata
     key_value_pairs = [f'{k}={v!r}' for k, v in locals().items()]
     call_str = 'sonify({})'.format(', '.join(key_value_pairs))
+
+    if wf_lim is not None and wf_lim <= 0:
+        raise ValueError('wf_lim must be positive!')
 
     # Use current working directory if none provided
     if not output_dir:
@@ -226,6 +237,10 @@ def sonify(
     if corner_freq < tr_audio.stats.sampling_rate / 2:  # To avoid ValueError
         tr_audio.filter('lowpass', freq=corner_freq, corners=10, zerophase=True)
     tr_audio.interpolate(sampling_rate=target_fs, method='lanczos', a=20)
+    if wf_lim is not None:
+        print(f'Limiting waveform to ±{wf_lim:g}')
+        lim = wf_lim / rescale  # Convert to physical units
+        tr_audio.data = lim * np.tanh(tr_audio.data / lim)  # Soft clip
     tr_audio.taper(0.01)  # For smooth start and end
     audio_file = Path(temp_dir.name) / '47.wav'
     print('Saving audio file...')
@@ -274,6 +289,7 @@ def sonify(
         log,
         utc_offset is not None,
         resolution,
+        wf_lim,
     )
 
     # Create animation
@@ -327,6 +343,7 @@ def _spectrogram(
     log,
     is_local_time,
     resolution,
+    wf_lim=None,
 ):
     """
     Make a combination waveform and spectrogram plot for an infrasound or
@@ -346,6 +363,7 @@ def _spectrogram(
         log (bool): See docstring for :func:`~sonify.sonify`
         is_local_time (bool): Passed to :class:`_UTCDateFormatter`
         resolution (str): See docstring for :func:`~sonify.sonify`
+        wf_lim (int or float): See docstring for :func:`~sonify.sonify`
 
     Returns:
         Tuple of (`fig`, `spec_line`, `wf_line`, `time_box`, `wf_progress`)
@@ -391,7 +409,10 @@ def _spectrogram(
     wf_progress = wf_ax.plot(np.nan, np.nan, 'black', linewidth=wf_lw)[0]
     wf_ax.set_ylabel(ylab)
     wf_ax.grid(linestyle=':')
-    max_value = np.abs(tr.copy().trim(starttime, endtime).data).max() * rescale
+    if wf_lim is not None:
+        max_value = wf_lim
+    else:
+        max_value = np.abs(tr.copy().trim(starttime, endtime).data).max() * rescale
     wf_ax.set_ylim(-max_value, max_value)
 
     im = spec_ax.pcolormesh(
@@ -703,6 +724,13 @@ def main():
         help='if provided, convert UTC time to local time using this offset [hours] before plotting',
     )
 
+    parser.add_argument(
+        '--wf_lim',
+        default=None,
+        type=float,
+        help="if provided, (1) soft-clip the audio at +/- this value to reduce its dynamic range, and (2) set the waveform plot's y-axis limits to +/- this value; given in the units of the waveform plot's y-axis, ignoring any displayed scaling factor (e.g., x 10^-3); values much smaller than the waveform's peak amplitude can cause audible distortion!",
+    )
+
     input_args = parser.parse_args()
 
     # Extra type check for db_lim kwarg
@@ -745,6 +773,7 @@ def main():
         db_lim,
         input_args.log,
         input_args.utc_offset,
+        input_args.wf_lim,
     )
 
 
