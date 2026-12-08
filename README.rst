@@ -140,5 +140,6 @@ AI Disclosure
 
 As of December 2026, I have begun using AI tools to assist with development of this
 project. Moving forward, I will do my best to ensure that the commit authorship shows
-which commits were made with AI assistance, e.g., text like ``Co-Authored-By: Claude
-Opus 5.5`` will appear in the commit message. I carefully review all AI-generated code.
+which commits were made with AI assistance, e.g., text like
+``Co-Authored-By: Claude Opus 5.5`` will appear in the commit message. I carefully
+review all AI-generated code.
