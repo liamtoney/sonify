@@ -115,12 +115,11 @@ def sonify(
         log (bool): If `True`, use log scaling for :math:`y`-axis of spectrogram
         utc_offset (int or float): If not `None`, convert UTC time to local time
             using this offset [hours] before plotting
-        wf_lim (int or float): If not `None`, limit the waveform to
-            :math:`\pm`\ `wf_lim` to reduce the dynamic range of the audio. Given
-            in the units of the waveform plot's :math:`y`-axis, ignoring any
-            displayed scaling factor (e.g., :math:`\times 10^{-3}`). Audio is
-            soft-clipped and the waveform plot's :math:`y`-axis limits are set
-            to this value
+        wf_lim (int or float): If not `None`, (1) soft-clip the audio at
+            :math:`\pm`\ `wf_lim` to reduce its dynamic range, and (2) set the
+            waveform plot's :math:`y`-axis limits to :math:`\pm`\ `wf_lim`.
+            Given in the units of the waveform plot's :math:`y`-axis, ignoring
+            any displayed scaling factor (e.g., :math:`\times 10^{-3}`)
 
     .. _Nyquist frequency: https://en.wikipedia.org/wiki/Nyquist_frequency
     """
@@ -238,7 +237,8 @@ def sonify(
     tr_audio.interpolate(sampling_rate=target_fs, method='lanczos', a=20)
     if wf_lim is not None:
         print(f'Limiting waveform to ±{wf_lim:g}')
-        tr_audio.data = _soft_limit(tr_audio.data, wf_lim / rescale)
+        lim = wf_lim / rescale  # Convert to physical units
+        tr_audio.data = lim * np.tanh(tr_audio.data / lim)  # Soft clip
     tr_audio.taper(0.01)  # For smooth start and end
     audio_file = Path(temp_dir.name) / '47.wav'
     print('Saving audio file...')
@@ -539,23 +539,6 @@ def _spectrogram(
     return fig, spec_line, wf_line, time_box, wf_progress
 
 
-def _soft_limit(data, lim):
-    """
-    Smoothly limit data to the range [-`lim`, `lim`] using a hyperbolic tangent.
-    Values much smaller than `lim` are nearly unchanged, while larger values are
-    compressed toward ±`lim`. This produces less distortion than hard clipping.
-
-    Args:
-        data (:class:`~numpy.ndarray`): Input data
-        lim (int or float): Positive limit, in the same units as `data`
-
-    Returns:
-        :class:`~numpy.ndarray`: Limited data
-    """
-
-    return lim * np.tanh(data / lim)
-
-
 def _ffmpeg_combine(audio_file, video_file, output_file, call_str):
     """
     Combine audio and video files into a single movie. Uses a system call to
@@ -743,7 +726,7 @@ def main():
         '--wf_lim',
         default=None,
         type=float,
-        help="if provided, limit the waveform to +/- this value to reduce the dynamic range of the audio; given in the units of the waveform plot's y-axis, ignoring any displayed scaling factor (e.g., x 10^-3)",
+        help="if provided, (1) soft-clip the audio at +/- this value to reduce its dynamic range, and (2) set the waveform plot's y-axis limits to +/- this value; given in the units of the waveform plot's y-axis, ignoring any displayed scaling factor (e.g., x 10^-3)",
     )
 
     input_args = parser.parse_args()
