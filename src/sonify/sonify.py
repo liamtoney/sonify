@@ -119,7 +119,9 @@ def sonify(
             :math:`\pm`\ `wf_lim` to reduce its dynamic range, and (2) set the
             waveform plot's :math:`y`-axis limits to :math:`\pm`\ `wf_lim`.
             Given in the units of the waveform plot's :math:`y`-axis, ignoring
-            any displayed scaling factor (e.g., :math:`\times 10^{-3}`)
+            any displayed scaling factor (e.g., :math:`\times 10^{-3}`). Values
+            much smaller than the waveform's peak amplitude can cause audible
+            distortion!
 
     .. _Nyquist frequency: https://en.wikipedia.org/wiki/Nyquist_frequency
     """
@@ -726,7 +728,7 @@ def main():
         '--wf_lim',
         default=None,
         type=float,
-        help="if provided, (1) soft-clip the audio at +/- this value to reduce its dynamic range, and (2) set the waveform plot's y-axis limits to +/- this value; given in the units of the waveform plot's y-axis, ignoring any displayed scaling factor (e.g., x 10^-3)",
+        help="if provided, (1) soft-clip the audio at +/- this value to reduce its dynamic range, and (2) set the waveform plot's y-axis limits to +/- this value; given in the units of the waveform plot's y-axis, ignoring any displayed scaling factor (e.g., x 10^-3); values much smaller than the waveform's peak amplitude can cause audible distortion!",
     )
 
     input_args = parser.parse_args()
