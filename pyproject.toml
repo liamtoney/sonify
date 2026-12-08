@@ -56,6 +56,10 @@ source = "uv-dynamic-versioning"
 [tool.uv-dynamic-versioning]
 vcs = "git"
 
+[tool.uv]
+# Rebuild the editable install when the commit or tags change (keeps version current)
+cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+
 [tool.poe.env]
 TARGET_FILES = "src/ tests/ scripts/ docs/"
 
