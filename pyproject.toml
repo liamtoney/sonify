@@ -50,6 +50,9 @@ sonify = "sonify.sonify:main"
 [tool.ruff.format]
 quote-style = "single"
 
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.13" }
+
 [tool.hatch.version]
 source = "uv-dynamic-versioning"
 
