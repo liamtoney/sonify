@@ -625,6 +625,29 @@ class _UTCDateFormatter(mdates.ConciseDateFormatter):
             offset.set_x(0.5)
 
 
+class _ExtractMetadata(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        try:
+            subprocess.run(
+                [
+                    'ffprobe',
+                    '-v',
+                    'error',
+                    '-show_entries',
+                    f'format_tags={self.const}',
+                    '-of',
+                    'default=nokey=1:noprint_wrappers=1',
+                    str(Path(values).absolute()),
+                ],
+                check=True,
+            )
+        except OSError as exc:
+            parser.error(f'cannot run ffprobe: {exc}')
+        except subprocess.CalledProcessError:
+            parser.error(f'ffprobe could not read {values}')
+        parser.exit()
+
+
 def main():
     """
     This function is run when ``sonify.py`` is called as a script. It's also set
@@ -653,6 +676,18 @@ def main():
         version=f'{parser.prog}, v{__version__}',
         help='show version number and exit',
     )
+
+    for option, tag, description in [
+        ('--extract-version', 'artist', 'sonify version'),
+        ('--extract-call', 'comment', 'Python function call'),
+    ]:
+        parser.add_argument(
+            option,
+            action=_ExtractMetadata,
+            const=tag,
+            metavar='FILE',
+            help=f'print the {description} from an existing movie using ffprobe and exit',
+        )
 
     parser.add_argument('network', help='SEED network code')
     parser.add_argument('station', help='SEED station code')
