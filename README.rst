@@ -88,6 +88,15 @@ Application programming interface (API) documentation for the module is availabl
 usage instructions, type ``uv run sonify --help`` (from the directory containing
 ``.venv/``).
 
+With ``ffprobe`` on your PATH, you can inspect an existing movie without
+downloading data. These commands print the *sonify* version and Python call,
+respectively. A missing tag produces no output.
+
+.. code-block:: shell
+
+   uv run sonify --extract-version target.mp4
+   uv run sonify --extract-call target.mp4
+
 .. |docs_badge| image:: https://readthedocs.org/projects/sonify/badge/?version=latest
    :alt: Documentation status
    :target: https://sonify.liam.earth/
